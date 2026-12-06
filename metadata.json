@@ -1,0 +1,8 @@
+{
+  "name": "Trama — Controle de Produção Têxtil",
+  "description": "Sistema de acompanhamento e gestão de produção têxtil em tempo real com controle das 18 etapas do processo, aprovação visual de layouts, qualidade e retrabalhos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
