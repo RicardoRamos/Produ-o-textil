@@ -404,10 +404,19 @@ export function OrderDetailDrawer({
 
                     <div className="shrink-0">
                       {isDone ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                          Concluída
-                        </span>
+                        <div className="inline-flex items-center gap-2.5">
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            Concluída
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onMoveToStage(order.id, etapa)}
+                            className="text-slate-400 hover:text-blue-700 font-medium"
+                          >
+                            Selecionar
+                          </button>
+                        </div>
                       ) : isCurrent ? (
                         <span className="font-semibold text-blue-700">Atual</span>
                       ) : (

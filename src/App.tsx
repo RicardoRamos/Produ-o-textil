@@ -198,6 +198,9 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => {
+                if (item.id === 'esteira') {
+                  setHighlightedStage(null);
+                }
                 setActiveTab(item.id);
                 setMobileNavOpen(false);
               }}
