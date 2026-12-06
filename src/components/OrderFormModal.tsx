@@ -12,6 +12,7 @@ import {
   type EtapaProcesso,
   type LayoutAnexo,
   type OrderFormInput,
+  type PedidoProducao,
   type StatusGeral,
   type StatusLayout,
 } from '../domain/types';
@@ -21,6 +22,7 @@ import { LayoutImageSlot } from './LayoutImageSlot';
 interface OrderFormModalProps {
   isOpen: boolean;
   nextOrderCode: string;
+  editingOrder?: PedidoProducao | null;
   onClose: () => void;
   onSubmit: (input: OrderFormInput) => void;
 }
@@ -51,13 +53,40 @@ function createEmptyForm(nextCode: string): OrderFormInput {
   };
 }
 
+function createFormFromOrder(order: PedidoProducao): OrderFormInput {
+  return {
+    codigo: order.codigo,
+    cliente: order.cliente,
+    produto: order.produto,
+    tecidoCor: order.tecidoCor,
+    responsavel: order.responsavel,
+    status: order.status,
+    etapaAtual: order.etapaAtual,
+    pecasPrevistas: order.pecasPrevistas,
+    pecasConcluidas: order.pecasConcluidas,
+    prazoEntrega: order.prazoEntrega,
+    observacoes: order.observacoes,
+    linkArteOriginal: order.layout.linkArteOriginal,
+    linkMockup: order.layout.linkMockup,
+    arteAnexo: order.layout.arteAnexo ?? null,
+    mockupAnexo: order.layout.mockupAnexo ?? null,
+    statusLayout: order.layout.statusLayout,
+    bloqueiaProducao: order.layout.bloqueiaProducao,
+    divergenciaVisual: order.layout.divergenciaVisual,
+  };
+}
+
 export function OrderFormModal({
   isOpen,
   nextOrderCode,
+  editingOrder = null,
   onClose,
   onSubmit,
 }: OrderFormModalProps) {
-  const [form, setForm] = useState<OrderFormInput>(() => createEmptyForm(nextOrderCode));
+  const isEditing = Boolean(editingOrder);
+  const [form, setForm] = useState<OrderFormInput>(() =>
+    editingOrder ? createFormFromOrder(editingOrder) : createEmptyForm(nextOrderCode)
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [previewAnexo, setPreviewAnexo] = useState<{ label: string; anexo: LayoutAnexo } | null>(
     null
@@ -75,16 +104,17 @@ export function OrderFormModal({
 
   useEffect(() => {
     if (isOpen) {
-      setForm(createEmptyForm(nextOrderCode));
+      setForm(editingOrder ? createFormFromOrder(editingOrder) : createEmptyForm(nextOrderCode));
       setErrors({});
       setPreviewAnexo(null);
     }
-  }, [isOpen, nextOrderCode]);
+  }, [isOpen, nextOrderCode, editingOrder]);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.stopPropagation();
         if (previewAnexo) {
           setPreviewAnexo(null);
         } else {
@@ -92,8 +122,8 @@ export function OrderFormModal({
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [isOpen, onClose, previewAnexo]);
 
   if (!isOpen) return null;
@@ -119,12 +149,14 @@ export function OrderFormModal({
       <div className="bg-white border border-slate-200 rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
           <h2 id="modal-new-order-title" className="text-base font-semibold text-slate-900">
-            Cadastrar Novo Pedido de Produção
+            {isEditing
+              ? `Editar Pedido · ${editingOrder?.codigo}`
+              : 'Cadastrar Novo Pedido de Produção'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar formulário de novo pedido"
+            aria-label={isEditing ? 'Fechar edição de pedido' : 'Fechar formulário de novo pedido'}
             className="p-1.5 text-slate-400 hover:text-slate-700 rounded-md"
           >
             <X className="w-4 h-4" aria-hidden="true" />
@@ -194,7 +226,7 @@ export function OrderFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className={`grid grid-cols-1 gap-4 ${isEditing ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
             <div>
               <label htmlFor="ord-previstas" className="block text-xs font-medium text-slate-700 mb-1">
                 Peças previstas *
@@ -204,9 +236,15 @@ export function OrderFormModal({
                 type="number"
                 min={1}
                 value={form.pecasPrevistas || ''}
-                onChange={(e) =>
-                  setForm({ ...form, pecasPrevistas: Number(e.target.value) || 0 })
-                }
+                onChange={(e) => {
+                  const nextPrev = Number(e.target.value) || 0;
+                  setForm((prev) => ({
+                    ...prev,
+                    pecasPrevistas: nextPrev,
+                    pecasConcluidas:
+                      nextPrev > 0 ? Math.min(prev.pecasConcluidas, nextPrev) : prev.pecasConcluidas,
+                  }));
+                }}
                 placeholder="200"
                 className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
               />
@@ -214,6 +252,31 @@ export function OrderFormModal({
                 <p className="mt-1 text-xs text-red-700">{errors.pecasPrevistas}</p>
               )}
             </div>
+
+            {isEditing && (
+              <div>
+                <label htmlFor="ord-concluidas" className="block text-xs font-medium text-slate-700 mb-1">
+                  Peças concluídas
+                </label>
+                <input
+                  id="ord-concluidas"
+                  type="number"
+                  min={0}
+                  max={form.pecasPrevistas || undefined}
+                  value={form.pecasConcluidas}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      pecasConcluidas: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                />
+                {errors.pecasConcluidas && (
+                  <p className="mt-1 text-xs text-red-700">{errors.pecasConcluidas}</p>
+                )}
+              </div>
+            )}
 
             <div>
               <div className="flex items-center justify-between gap-2 mb-1">
@@ -267,7 +330,7 @@ export function OrderFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="ord-etapa" className="block text-xs font-medium text-slate-700 mb-1">
-                Etapa inicial (18 etapas)
+                {isEditing ? 'Etapa atual (18 etapas)' : 'Etapa inicial (18 etapas)'}
               </label>
               <select
                 id="ord-etapa"
@@ -422,7 +485,7 @@ export function OrderFormModal({
               type="submit"
               className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap"
             >
-              Salvar Pedido
+              {isEditing ? 'Salvar Alterações' : 'Salvar Pedido'}
             </button>
           </div>
         </form>

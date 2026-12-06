@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   advanceOrderStage,
+  applyOrderEdit,
   calculateEstimatedDeliveryDate,
   calculateOrderRisk,
   canMoveOrderToStage,
@@ -325,4 +326,47 @@ test('validateLayoutFileMeta supports images and documents (PDF, DOC, XLS) with 
     }).valid,
     false
   );
+});
+
+test('applyOrderEdit updates all order fields, appends history on stage change, and clamps pieces', () => {
+  const refDate = new Date('2026-11-27T12:00:00.000Z');
+  const { orders } = createInitialSeedData(refDate);
+  const original = orders[0];
+
+  const edited = applyOrderEdit(
+    original,
+    {
+      codigo: 'PED-2026-014-REV',
+      cliente: 'Atlântica Uniformes LTDA',
+      produto: 'Camisa Polo Piquet Manga Longa',
+      tecidoCor: 'Piquet 50/50 · Azul Marinho',
+      responsavel: 'Mariana Costa',
+      status: 'Em andamento',
+      etapaAtual: 'Corte',
+      pecasPrevistas: 120,
+      pecasConcluidas: 150, // exceeds previstas -> should clamp to 120
+      prazoEntrega: '2026-12-15',
+      observacoes: 'Grade revisada pelo cliente.',
+      linkArteOriginal: 'https://arquivos.trama.local/arte-nova.pdf',
+      linkMockup: original.layout.linkMockup,
+      arteAnexo: null,
+      mockupAnexo: null,
+      statusLayout: 'Aprovado',
+      bloqueiaProducao: false,
+      divergenciaVisual: false,
+    },
+    '2026-11-28T10:00:00.000Z'
+  );
+
+  assert.equal(edited.codigo, 'PED-2026-014-REV');
+  assert.equal(edited.cliente, 'Atlântica Uniformes LTDA');
+  assert.equal(edited.produto, 'Camisa Polo Piquet Manga Longa');
+  assert.equal(edited.pecasPrevistas, 120);
+  assert.equal(edited.pecasConcluidas, 120);
+  assert.equal(edited.etapaAtual, 'Corte');
+  assert.equal(edited.historicoEtapas.length, original.historicoEtapas.length + 1);
+  assert.equal(edited.historicoEtapas[edited.historicoEtapas.length - 1].etapa, 'Corte');
+  assert.equal(edited.layout.statusLayout, 'Aprovado');
+  assert.equal(edited.layout.bloqueiaProducao, false);
+  assert.equal(edited.layout.aprovadoEm, '2026-11-28T10:00:00.000Z');
 });

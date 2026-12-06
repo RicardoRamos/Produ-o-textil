@@ -1,4 +1,4 @@
-import { ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight, Lock, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   formatDateBR,
@@ -22,6 +22,7 @@ interface PipelineViewProps {
   highlightedStage: EtapaProcesso | null;
   onClearHighlight: () => void;
   onSelectOrder: (orderId: string) => void;
+  onEditOrder: (orderId: string) => void;
   onAdvanceStage: (orderId: string) => void;
   onMoveToStage: (orderId: string, stage: EtapaProcesso) => void;
 }
@@ -33,6 +34,7 @@ export function PipelineView({
   highlightedStage,
   onClearHighlight,
   onSelectOrder,
+  onEditOrder,
   onAdvanceStage,
   onMoveToStage,
 }: PipelineViewProps) {
@@ -251,7 +253,17 @@ export function PipelineView({
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-2 shrink-0">
+                                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => onEditOrder(order.id)}
+                                        aria-label={`Editar pedido ${order.codigo}`}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50/50 hover:bg-blue-100/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                                      >
+                                        <Pencil className="w-3 h-3" aria-hidden="true" />
+                                        Editar
+                                      </button>
+
                                       <label htmlFor={`move-${order.id}`} className="sr-only">
                                         Mover {order.codigo} para outra etapa
                                       </label>

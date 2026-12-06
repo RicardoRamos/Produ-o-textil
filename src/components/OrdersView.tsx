@@ -1,4 +1,4 @@
-import { ArrowRight, Lock, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, Lock, Pencil, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   formatDateBR,
@@ -24,6 +24,7 @@ interface OrdersViewProps {
   initialFilterPreset: string | null;
   onClearPreset: () => void;
   onSelectOrder: (orderId: string) => void;
+  onEditOrder: (orderId: string) => void;
   onAdvanceStage: (orderId: string) => void;
   onOpenNewOrder: () => void;
 }
@@ -35,6 +36,7 @@ export function OrdersView({
   initialFilterPreset,
   onClearPreset,
   onSelectOrder,
+  onEditOrder,
   onAdvanceStage,
   onOpenNewOrder,
 }: OrdersViewProps) {
@@ -406,6 +408,15 @@ export function OrdersView({
 
                       <td className="py-3 pl-2.5 pr-4 text-right align-top whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => onEditOrder(order.id)}
+                            aria-label={`Editar pedido ${order.codigo}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50/50 rounded-md hover:bg-blue-100/70 transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Pencil className="w-3 h-3" aria-hidden="true" />
+                            Editar
+                          </button>
                           <button
                             type="button"
                             onClick={() => onSelectOrder(order.id)}

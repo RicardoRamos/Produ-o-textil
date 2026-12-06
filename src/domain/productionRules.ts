@@ -480,6 +480,70 @@ export function validateOrderInput(input: OrderFormInput): Record<string, string
   return errors;
 }
 
+export function applyOrderEdit(
+  existing: PedidoProducao,
+  input: OrderFormInput,
+  nowISO: string = new Date().toISOString()
+): PedidoProducao {
+  const nextPrevistas = Math.max(1, Math.round(Number(input.pecasPrevistas) || existing.pecasPrevistas));
+  const rawConcluidas = Math.max(0, Math.round(Number(input.pecasConcluidas) || 0));
+  const nextConcluidas =
+    input.status === 'Concluído' ? nextPrevistas : Math.min(nextPrevistas, rawConcluidas);
+
+  const stageChanged = input.etapaAtual !== existing.etapaAtual;
+  const approvedNow =
+    input.statusLayout === 'Aprovado' && existing.layout.statusLayout !== 'Aprovado';
+
+  const syncedVisual = stageChanged
+    ? syncVisualStageForProcessStage(input.etapaAtual, existing.layout.etapaVisual)
+    : approvedNow
+      ? 'Layout aprovado'
+      : existing.layout.etapaVisual;
+
+  const nextHistorico = stageChanged
+    ? [
+        ...existing.historicoEtapas,
+        {
+          etapa: input.etapaAtual,
+          enteredAt: nowISO,
+          responsavel: input.responsavel.trim() || existing.responsavel || 'Não atribuído',
+          nota: 'Etapa atualizada na edição do pedido.',
+        },
+      ]
+    : existing.historicoEtapas;
+
+  return {
+    ...existing,
+    codigo: input.codigo.trim(),
+    cliente: input.cliente.trim(),
+    produto: input.produto.trim(),
+    tecidoCor: input.tecidoCor.trim() || 'Padrão do pedido',
+    responsavel: input.responsavel.trim(),
+    status: input.status,
+    etapaAtual: input.etapaAtual,
+    pecasPrevistas: nextPrevistas,
+    pecasConcluidas: nextConcluidas,
+    prazoEntrega: input.prazoEntrega,
+    observacoes: input.observacoes.trim(),
+    atualizadoEm: nowISO,
+    historicoEtapas: nextHistorico,
+    layout: {
+      ...existing.layout,
+      etapaVisual: syncedVisual,
+      statusLayout: input.statusLayout,
+      linkArteOriginal: input.linkArteOriginal.trim(),
+      linkMockup: input.linkMockup.trim(),
+      arteAnexo: input.arteAnexo !== undefined ? input.arteAnexo : existing.layout.arteAnexo ?? null,
+      mockupAnexo:
+        input.mockupAnexo !== undefined ? input.mockupAnexo : existing.layout.mockupAnexo ?? null,
+      bloqueiaProducao: input.bloqueiaProducao,
+      divergenciaVisual: input.divergenciaVisual,
+      aprovadoEm: approvedNow ? nowISO : existing.layout.aprovadoEm,
+      atualizadoEm: nowISO,
+    },
+  };
+}
+
 export function computeDashboardMetrics(
   orders: PedidoProducao[],
   reworks: RetrabalhoRegistro[],

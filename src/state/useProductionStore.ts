@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   advanceOrderStage,
+  applyOrderEdit,
   computeDashboardMetrics,
   getTodayISO,
   moveOrderToStage,
@@ -213,6 +214,29 @@ export function useProductionStore() {
       }));
     },
     [commitState]
+  );
+
+  const editOrder = useCallback(
+    (orderId: string, input: OrderFormInput) => {
+      const nowISO = new Date().toISOString();
+      const trimmedCode = input.codigo.trim();
+      const trimmedClient = input.cliente.trim();
+
+      commitState((prev) => ({
+        ...prev,
+        orders: prev.orders.map((order) =>
+          order.id === orderId ? applyOrderEdit(order, input, nowISO) : order
+        ),
+        reworks: prev.reworks.map((rework) =>
+          rework.pedidoId === orderId
+            ? { ...rework, codigoPedido: trimmedCode, cliente: trimmedClient }
+            : rework
+        ),
+        lastUpdatedAt: nowISO,
+      }));
+      showNotice('success', `Pedido ${trimmedCode} atualizado com sucesso.`);
+    },
+    [commitState, showNotice]
   );
 
   const deleteOrder = useCallback(
@@ -487,6 +511,7 @@ export function useProductionStore() {
     notice,
     dismissNotice,
     createOrder,
+    editOrder,
     updateOrder,
     deleteOrder,
     advanceStage: handleAdvanceStage,

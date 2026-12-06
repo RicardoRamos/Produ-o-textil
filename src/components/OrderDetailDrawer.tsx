@@ -1,4 +1,4 @@
-import { AlertOctagon, ArrowRight, Calculator, Check, FileText, Lock, Trash2, X } from 'lucide-react';
+import { AlertOctagon, ArrowRight, Calculator, Check, FileText, Lock, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   calculateEstimatedDeliveryDate,
@@ -27,6 +27,7 @@ interface OrderDetailDrawerProps {
   todayISO: string;
   nowISO: string;
   onClose: () => void;
+  onEditOrder: (orderId: string) => void;
   onAdvanceStage: (orderId: string) => void;
   onMoveToStage: (orderId: string, stage: EtapaProcesso) => void;
   onUpdateOrder: (orderId: string, patch: Partial<PedidoProducao>) => void;
@@ -39,6 +40,7 @@ export function OrderDetailDrawer({
   todayISO,
   nowISO,
   onClose,
+  onEditOrder,
   onAdvanceStage,
   onMoveToStage,
   onUpdateOrder,
@@ -84,7 +86,7 @@ export function OrderDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/40"
+      className="fixed inset-0 z-40 flex justify-end bg-slate-900/40"
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-order-title"
@@ -113,14 +115,25 @@ export function OrderDetailDrawer({
               {order.produto} · {order.tecidoCor}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar painel de detalhes"
-            className="p-1.5 text-slate-400 hover:text-slate-800 rounded-md"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onEditOrder(order.id)}
+              aria-label={`Editar pedido ${order.codigo}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50/60 hover:bg-blue-100/70 rounded-md transition-colors whitespace-nowrap"
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              Editar pedido
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar painel de detalhes"
+              className="p-1.5 text-slate-400 hover:text-slate-800 rounded-md"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {/* Body */}

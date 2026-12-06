@@ -63,6 +63,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('painel');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [newOrderModalOpen, setNewOrderModalOpen] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [ordersFilterPreset, setOrdersFilterPreset] = useState<string | null>(null);
   const [layoutsFilterPreset, setLayoutsFilterPreset] = useState<string | null>(null);
@@ -73,6 +74,26 @@ export default function App() {
     () => store.orders.find((o) => o.id === selectedOrderId) ?? null,
     [store.orders, selectedOrderId]
   );
+
+  const editingOrder = useMemo(
+    () => store.orders.find((o) => o.id === editingOrderId) ?? null,
+    [store.orders, editingOrderId]
+  );
+
+  const openNewOrderModal = () => {
+    setEditingOrderId(null);
+    setNewOrderModalOpen(true);
+  };
+
+  const openEditOrderModal = (orderId: string) => {
+    setEditingOrderId(orderId);
+    setNewOrderModalOpen(true);
+  };
+
+  const closeOrderFormModal = () => {
+    setNewOrderModalOpen(false);
+    setEditingOrderId(null);
+  };
 
   const nextOrderCode = useMemo(() => {
     const numbers = store.orders
@@ -279,7 +300,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setNewOrderModalOpen(true)}
+            onClick={openNewOrderModal}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -338,10 +359,11 @@ export default function App() {
               initialFilterPreset={ordersFilterPreset}
               onClearPreset={() => setOrdersFilterPreset(null)}
               onSelectOrder={setSelectedOrderId}
+              onEditOrder={openEditOrderModal}
               onAdvanceStage={(id) => {
                 store.advanceStage(id);
               }}
-              onOpenNewOrder={() => setNewOrderModalOpen(true)}
+              onOpenNewOrder={openNewOrderModal}
             />
           )}
 
@@ -353,6 +375,7 @@ export default function App() {
               highlightedStage={highlightedStage}
               onClearHighlight={() => setHighlightedStage(null)}
               onSelectOrder={setSelectedOrderId}
+              onEditOrder={openEditOrderModal}
               onAdvanceStage={(id) => {
                 store.advanceStage(id);
               }}
@@ -387,19 +410,13 @@ export default function App() {
         </main>
       </div>
 
-      {/* Modals & Drawers */}
-      <OrderFormModal
-        isOpen={newOrderModalOpen}
-        nextOrderCode={nextOrderCode}
-        onClose={() => setNewOrderModalOpen(false)}
-        onSubmit={store.createOrder}
-      />
-
+      {/* Drawers & Modals */}
       <OrderDetailDrawer
         order={selectedOrder}
         todayISO={store.todayISO}
         nowISO={store.nowISO}
         onClose={() => setSelectedOrderId(null)}
+        onEditOrder={openEditOrderModal}
         onAdvanceStage={(id) => {
           store.advanceStage(id);
         }}
@@ -409,6 +426,20 @@ export default function App() {
         onUpdateOrder={store.updateOrder}
         onDeleteOrder={store.deleteOrder}
         onOpenLayouts={() => setActiveTab('layouts')}
+      />
+
+      <OrderFormModal
+        isOpen={newOrderModalOpen}
+        nextOrderCode={nextOrderCode}
+        editingOrder={editingOrder}
+        onClose={closeOrderFormModal}
+        onSubmit={(input) => {
+          if (editingOrder) {
+            store.editOrder(editingOrder.id, input);
+          } else {
+            store.createOrder(input);
+          }
+        }}
       />
     </div>
   );
