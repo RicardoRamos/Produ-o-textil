@@ -142,8 +142,10 @@ export function DashboardView({
     );
   };
 
-  const firstHalfStages = metrics.resumoEtapas.slice(0, 9);
-  const secondHalfStages = metrics.resumoEtapas.slice(9, 18);
+  const totalStages = metrics.resumoEtapas.length;
+  const splitIndex = Math.ceil(totalStages / 2);
+  const firstHalfStages = metrics.resumoEtapas.slice(0, splitIndex);
+  const secondHalfStages = metrics.resumoEtapas.slice(splitIndex);
 
   return (
     <div className="space-y-8">
@@ -154,7 +156,7 @@ export function DashboardView({
             Dashboard de Produção Têxtil
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Acompanhamento em tempo real das 18 etapas produtivas, aprovações visuais e qualidade.
+            Acompanhamento em tempo real das {totalStages} etapas produtivas, alterações de layout e qualidade.
           </p>
         </div>
         <p className="text-xs text-slate-500 font-mono tabular-nums shrink-0">
@@ -298,7 +300,7 @@ export function DashboardView({
       >
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3 border-b border-slate-200">
           <h2 id="heading-resumo-etapas" className="text-base font-semibold text-slate-900">
-            Resumo por Etapa Atual (18 etapas do processo)
+            Resumo por Etapa Atual ({totalStages} etapas do processo)
           </h2>
           <span className="text-xs text-slate-500">
             Selecione qualquer etapa para inspecionar os pedidos na esteira
@@ -318,7 +320,7 @@ export function DashboardView({
               </thead>
               <tbody>
                 {half.map((row, idx) => {
-                  const stageNum = halfIdx * 9 + idx + 1;
+                  const stageNum = halfIdx * splitIndex + idx + 1;
                   const hasOrders = row.qtd > 0;
                   return (
                     <tr

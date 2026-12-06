@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   advanceOrderStage,
   applyOrderEdit,
+  bumpLayoutVersion,
   calculateEstimatedDeliveryDate,
   calculateOrderRisk,
   canMoveOrderToStage,
@@ -22,8 +23,14 @@ import type { OrderFormInput } from './types';
 
 test('seed data matches all baseline KPIs from the textile spreadsheet', () => {
   const refDate = new Date('2026-11-27T12:00:00.000Z');
-  const { orders, reworks } = createInitialSeedData(refDate);
-  const metrics = computeDashboardMetrics(orders, reworks, '2026-11-27', refDate.toISOString());
+  const { orders, reworks, alteracoes } = createInitialSeedData(refDate);
+  const metrics = computeDashboardMetrics(
+    orders,
+    reworks,
+    '2026-11-27',
+    refDate.toISOString(),
+    alteracoes
+  );
 
   assert.equal(metrics.pedidosAbertos, 4);
   assert.equal(metrics.pedidosAtrasados, 4);
@@ -40,11 +47,13 @@ test('seed data matches all baseline KPIs from the textile spreadsheet', () => {
   assert.equal(metrics.layoutsAprovados, 3);
   assert.equal(metrics.bloqueadosPorLayout, 1);
   assert.equal(metrics.divergenciasVisuais, 1);
+  assert.equal(metrics.alteracoesRegistradas, 2);
 
-  // All 18 stages present
-  assert.equal(metrics.resumoEtapas.length, 18);
+  // All 19 stages (including Acompanhamento de alterações) & 7 visual stages present
+  assert.equal(metrics.resumoEtapas.length, 19);
+  assert.ok(metrics.resumoEtapas.some((s) => s.label === 'Acompanhamento de alterações'));
   assert.equal(metrics.resumoStatus.length, 8);
-  assert.equal(metrics.resumoEtapasVisuais.length, 6);
+  assert.equal(metrics.resumoEtapasVisuais.length, 7);
   assert.ok(metrics.atencaoPedidos.some((a) => a.id === 'parados-48h' && a.qtd === 3));
 });
 
@@ -369,4 +378,19 @@ test('applyOrderEdit updates all order fields, appends history on stage change, 
   assert.equal(edited.layout.statusLayout, 'Aprovado');
   assert.equal(edited.layout.bloqueiaProducao, false);
   assert.equal(edited.layout.aprovadoEm, '2026-11-28T10:00:00.000Z');
+});
+
+test('Acompanhamento de alterações allows tracking revisions before approval and bumpLayoutVersion increments cleanly', () => {
+  const refDate = new Date('2026-11-27T12:00:00.000Z');
+  const { orders } = createInitialSeedData(refDate);
+  const blockedOrder = orders[0];
+
+  // Blocked order CAN enter Acompanhamento de alterações to track layout/art revisions
+  assert.equal(canMoveOrderToStage(blockedOrder, 'Acompanhamento de alterações').allowed, true);
+  // Blocked order CANNOT pass into Layout aprovado until approved
+  assert.equal(canMoveOrderToStage(blockedOrder, 'Layout aprovado').allowed, false);
+
+  assert.equal(bumpLayoutVersion('v1.0'), 'v1.1');
+  assert.equal(bumpLayoutVersion('v2.1'), 'v2.2');
+  assert.equal(bumpLayoutVersion('v3'), 'v3.1');
 });

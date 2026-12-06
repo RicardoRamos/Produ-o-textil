@@ -2,6 +2,7 @@ import {
   ETAPAS_PROCESSO,
   ETAPAS_VISUAIS,
   STATUS_GERAL_LIST,
+  type AlteracaoProducao,
   type DashboardMetrics,
   type DeliveryDeadlineSummary,
   type EtapaProcesso,
@@ -14,7 +15,7 @@ import {
   type StageStagnationInfo,
 } from './types';
 
-export const LAYOUT_GATE_STAGE_INDEX = ETAPAS_PROCESSO.indexOf('Layout enviado para aprovação');
+export const LAYOUT_GATE_STAGE_INDEX = ETAPAS_PROCESSO.indexOf('Acompanhamento de alterações');
 export const STAGNATION_THRESHOLD_HOURS = 48;
 export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB raw limit before compression
 export const MAX_DOCUMENT_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB limit for PDF/documents in localStorage
@@ -139,6 +140,7 @@ const STAGE_LEAD_DAYS: Record<EtapaProcesso, number> = {
   'Arte recebida': 1,
   'Layout em elaboração': 2,
   'Layout enviado para aprovação': 2,
+  'Acompanhamento de alterações': 1,
   'Layout aprovado': 1,
   'Ficha visual liberada': 1,
   'Compra de material': 3,
@@ -153,6 +155,14 @@ const STAGE_LEAD_DAYS: Record<EtapaProcesso, number> = {
   Embalagem: 1,
   Entrega: 1,
 };
+
+export function bumpLayoutVersion(currentVersion: string): string {
+  const match = currentVersion.trim().match(/^v?(\d+)(?:\.(\d+))?$/i);
+  if (!match) return 'v1.1';
+  const major = Number(match[1]);
+  const minor = match[2] !== undefined ? Number(match[2]) : 0;
+  return `v${major}.${minor + 1}`;
+}
 
 export function getTodayISO(referenceDate: Date = new Date()): string {
   const y = referenceDate.getFullYear();
@@ -363,6 +373,18 @@ export function canAdvanceOrderStage(order: PedidoProducao): {
     }
     return { allowed: true, nextStage: 'Entrega' };
   }
+
+  // From "Layout enviado para aprovação", advancing targets "Layout aprovado"
+  // (using "Acompanhamento de alterações" specifically when alterations are needed)
+  if (order.etapaAtual === 'Layout enviado para aprovação') {
+    const targetStage: EtapaProcesso = 'Layout aprovado';
+    const gate = canMoveOrderToStage(order, targetStage);
+    if (!gate.allowed) {
+      return { allowed: false, nextStage: targetStage, reason: gate.reason };
+    }
+    return { allowed: true, nextStage: targetStage };
+  }
+
   const nextStage = ETAPAS_PROCESSO[currentIdx + 1];
   const gate = canMoveOrderToStage(order, nextStage);
   if (!gate.allowed) {
@@ -396,7 +418,11 @@ export function moveOrderToStage(
   const nextVisual = syncVisualStageForProcessStage(targetStage, order.layout.etapaVisual);
   let nextStatus = order.status;
 
-  if (targetStage === 'Layout enviado para aprovação' && order.layout.statusLayout !== 'Aprovado') {
+  if (
+    (targetStage === 'Layout enviado para aprovação' ||
+      targetStage === 'Acompanhamento de alterações') &&
+    order.layout.statusLayout !== 'Aprovado'
+  ) {
     nextStatus = 'Aguardando aprovação';
   } else if (targetStage === 'Compra de material' && order.status === 'Não iniciado') {
     nextStatus = 'Aguardando material';
@@ -548,7 +574,8 @@ export function computeDashboardMetrics(
   orders: PedidoProducao[],
   reworks: RetrabalhoRegistro[],
   todayISO: string = getTodayISO(),
-  nowISO: string = new Date().toISOString()
+  nowISO: string = new Date().toISOString(),
+  alteracoes: AlteracaoProducao[] = []
 ): DashboardMetrics {
   const openOrders = orders.filter((o) => o.status !== 'Concluído');
   const pedidosAbertos = openOrders.length;
@@ -669,6 +696,12 @@ export function computeDashboardMetrics(
 
   const semArteAnexada = orders.filter((o) => !hasOriginalArt(o.layout)).length;
   const semMockup = orders.filter((o) => !hasMockupLayout(o.layout)).length;
+  const emAcompanhamentoAlteracoes = orders.filter(
+    (o) =>
+      o.etapaAtual === 'Acompanhamento de alterações' ||
+      o.layout.etapaVisual === 'Acompanhamento de alterações'
+  ).length;
+  const alteracoesRegistradas = alteracoes.length;
 
   const atencaoVisual = [
     {
@@ -688,6 +721,15 @@ export function computeDashboardMetrics(
       acaoSugerida: 'Criar ou anexar prova visual',
       targetTab: 'layouts' as const,
       filterPreset: 'semMockup',
+    },
+    {
+      id: 'em-alteracoes',
+      verificar: 'Em acompanhamento de alterações',
+      criterio: 'Ajustes de arte/layout em andamento',
+      qtd: emAcompanhamentoAlteracoes,
+      acaoSugerida: 'Conferir registro de alterações e reenviar prova',
+      targetTab: 'alteracoes' as const,
+      filterPreset: 'todos',
     },
     {
       id: 'aguardando-aprovacao-visual',
@@ -747,6 +789,8 @@ export function computeDashboardMetrics(
     layoutsAprovados,
     bloqueadosPorLayout,
     divergenciasVisuais,
+    alteracoesRegistradas,
+    emAcompanhamentoAlteracoes,
     atencaoVisual,
     resumoEtapasVisuais,
   };
@@ -758,7 +802,11 @@ export function formatDateBR(isoDate: string): string {
   return `${d}/${m}/${y}`;
 }
 
-export function exportOrdersToCsv(orders: PedidoProducao[], todayISO: string = getTodayISO()): string {
+export function exportOrdersToCsv(
+  orders: PedidoProducao[],
+  todayISO: string = getTodayISO(),
+  alteracoes: AlteracaoProducao[] = []
+): string {
   const headers = [
     'Código',
     'Cliente',
@@ -774,6 +822,8 @@ export function exportOrdersToCsv(orders: PedidoProducao[], todayISO: string = g
     'Prazo Entrega',
     'Etapa Visual',
     'Status Layout',
+    'Versão Layout',
+    'Alterações Registradas',
     'Bloqueia Produção',
     'Divergência Visual',
     'Link Arte Original',
@@ -788,32 +838,37 @@ export function exportOrdersToCsv(orders: PedidoProducao[], todayISO: string = g
     return str;
   };
 
-  const rows = orders.map((o) => [
-    o.codigo,
-    o.cliente,
-    o.produto,
-    o.tecidoCor,
-    o.responsavel,
-    o.status,
-    o.etapaAtual,
-    calculateOrderRisk(o, todayISO),
-    o.pecasPrevistas,
-    o.pecasConcluidas,
-    o.taxaAprovacaoQc ?? '',
-    formatDateBR(o.prazoEntrega),
-    o.layout.etapaVisual,
-    o.layout.statusLayout,
-    o.layout.bloqueiaProducao ? 'Sim' : 'Não',
-    o.layout.divergenciaVisual ? 'Sim' : 'Não',
-    o.layout.linkArteOriginal ||
-      (o.layout.arteAnexo
-        ? `[${getAttachmentExtensionLabel(o.layout.arteAnexo)}] ${o.layout.arteAnexo.name}`
-        : ''),
-    o.layout.linkMockup ||
-      (o.layout.mockupAnexo
-        ? `[${getAttachmentExtensionLabel(o.layout.mockupAnexo)}] ${o.layout.mockupAnexo.name}`
-        : ''),
-  ]);
+  const rows = orders.map((o) => {
+    const changesCount = alteracoes.filter((a) => a.pedidoId === o.id).length;
+    return [
+      o.codigo,
+      o.cliente,
+      o.produto,
+      o.tecidoCor,
+      o.responsavel,
+      o.status,
+      o.etapaAtual,
+      calculateOrderRisk(o, todayISO),
+      o.pecasPrevistas,
+      o.pecasConcluidas,
+      o.taxaAprovacaoQc ?? '',
+      formatDateBR(o.prazoEntrega),
+      o.layout.etapaVisual,
+      o.layout.statusLayout,
+      o.layout.versao,
+      changesCount,
+      o.layout.bloqueiaProducao ? 'Sim' : 'Não',
+      o.layout.divergenciaVisual ? 'Sim' : 'Não',
+      o.layout.linkArteOriginal ||
+        (o.layout.arteAnexo
+          ? `[${getAttachmentExtensionLabel(o.layout.arteAnexo)}] ${o.layout.arteAnexo.name}`
+          : ''),
+      o.layout.linkMockup ||
+        (o.layout.mockupAnexo
+          ? `[${getAttachmentExtensionLabel(o.layout.mockupAnexo)}] ${o.layout.mockupAnexo.name}`
+          : ''),
+    ];
+  });
 
   return [headers.map(escapeCsv).join(','), ...rows.map((r) => r.map(escapeCsv).join(','))].join('\n');
 }

@@ -1,4 +1,4 @@
-import { AlertOctagon, ArrowRight, Calculator, Check, FileText, Lock, Pencil, Trash2, X } from 'lucide-react';
+import { AlertOctagon, ArrowRight, Calculator, Check, FileText, History, Lock, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   calculateEstimatedDeliveryDate,
@@ -14,6 +14,7 @@ import {
 import {
   ETAPAS_PROCESSO,
   STATUS_GERAL_LIST,
+  type AlteracaoProducao,
   type EtapaProcesso,
   type LayoutAnexo,
   type PedidoProducao,
@@ -24,10 +25,12 @@ import { PrazoAlert, StatusGeralLabel, StatusLayoutLabel } from './StatusText';
 
 interface OrderDetailDrawerProps {
   order: PedidoProducao | null;
+  orderAlteracoes: AlteracaoProducao[];
   todayISO: string;
   nowISO: string;
   onClose: () => void;
   onEditOrder: (orderId: string) => void;
+  onOpenRegisterChange: (orderId: string) => void;
   onAdvanceStage: (orderId: string) => void;
   onMoveToStage: (orderId: string, stage: EtapaProcesso) => void;
   onUpdateOrder: (orderId: string, patch: Partial<PedidoProducao>) => void;
@@ -37,10 +40,12 @@ interface OrderDetailDrawerProps {
 
 export function OrderDetailDrawer({
   order,
+  orderAlteracoes,
   todayISO,
   nowISO,
   onClose,
   onEditOrder,
+  onOpenRegisterChange,
   onAdvanceStage,
   onMoveToStage,
   onUpdateOrder,
@@ -341,11 +346,12 @@ export function OrderDetailDrawer({
             )}
           </div>
 
-          {/* 18-Stage Checklist */}
+          {/* Stage Checklist */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold text-slate-900">
-                Progresso nas 18 etapas ({currentStageIdx + 1}/18)
+                Progresso nas {ETAPAS_PROCESSO.length} etapas ({currentStageIdx + 1}/
+                {ETAPAS_PROCESSO.length})
               </h3>
               {order.status !== 'Concluído' && (
                 <button
@@ -432,6 +438,53 @@ export function OrderDetailDrawer({
               onChange={(e) => onUpdateOrder(order.id, { observacoes: e.target.value })}
               className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
             />
+          </div>
+
+          {/* Art & Layout Alterations Log */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-slate-900">
+                Registro de alterações de arte e layout ({orderAlteracoes.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenRegisterChange(order.id);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:underline whitespace-nowrap"
+              >
+                <History className="w-3.5 h-3.5" aria-hidden="true" />
+                Registrar alteração
+              </button>
+            </div>
+            {orderAlteracoes.length === 0 ? (
+              <p className="text-xs text-slate-500">
+                Nenhuma alteração de arte ou layout registrada para este pedido.
+              </p>
+            ) : (
+              <ul className="border border-slate-200 rounded-md divide-y divide-slate-100 text-xs">
+                {orderAlteracoes.map((alt) => (
+                  <li key={alt.id} className="p-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-slate-800">
+                        {alt.tipo} ·{' '}
+                        <span className="font-mono font-normal text-slate-600">
+                          {alt.versaoAnterior} → {alt.versaoNova}
+                        </span>
+                      </span>
+                      <span className="font-mono tabular-nums text-slate-400">
+                        {formatDateBR(alt.criadoEm)}
+                      </span>
+                    </div>
+                    <p className="text-slate-600">{alt.descricao}</p>
+                    <p className="text-[11px] text-slate-400">
+                      {alt.responsavel} · {alt.origem === 'Automático' ? 'Automático' : 'Manual'}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* Stage History */}

@@ -5,6 +5,7 @@ import {
   Download,
   Eye,
   GitBranch,
+  History,
   LayoutDashboard,
   Menu,
   Plus,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { ChangesView } from './components/ChangesView';
 import { DashboardView } from './components/DashboardView';
 import { LayoutsView } from './components/LayoutsView';
 import { OrderDetailDrawer } from './components/OrderDetailDrawer';
@@ -21,7 +23,7 @@ import { OrdersView } from './components/OrdersView';
 import { PipelineView } from './components/PipelineView';
 import { ReworksView } from './components/ReworksView';
 import { exportOrdersToCsv } from './domain/productionRules';
-import type { AppTab, EtapaProcesso } from './domain/types';
+import { ETAPAS_PROCESSO, type AppTab, type EtapaProcesso } from './domain/types';
 import { useProductionStore } from './state/useProductionStore';
 
 const NAV_ITEMS: { id: AppTab; label: string; breadcrumb: string; icon: typeof LayoutDashboard }[] = [
@@ -39,8 +41,8 @@ const NAV_ITEMS: { id: AppTab; label: string; breadcrumb: string; icon: typeof L
   },
   {
     id: 'esteira',
-    label: 'Esteira 18 Etapas',
-    breadcrumb: 'Esteira de 18 Etapas',
+    label: `Esteira ${ETAPAS_PROCESSO.length} Etapas`,
+    breadcrumb: `Esteira de ${ETAPAS_PROCESSO.length} Etapas`,
     icon: GitBranch,
   },
   {
@@ -48,6 +50,12 @@ const NAV_ITEMS: { id: AppTab; label: string; breadcrumb: string; icon: typeof L
     label: 'Layouts & Visual',
     breadcrumb: 'Controle Visual de Layouts',
     icon: Eye,
+  },
+  {
+    id: 'alteracoes',
+    label: 'Registro de Alterações',
+    breadcrumb: 'Acompanhamento de Alterações',
+    icon: History,
   },
   {
     id: 'retrabalhos',
@@ -67,12 +75,21 @@ export default function App() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [ordersFilterPreset, setOrdersFilterPreset] = useState<string | null>(null);
   const [layoutsFilterPreset, setLayoutsFilterPreset] = useState<string | null>(null);
+  const [changeOrderPreselectId, setChangeOrderPreselectId] = useState<string | null>(null);
   const [highlightedStage, setHighlightedStage] = useState<EtapaProcesso | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const selectedOrder = useMemo(
     () => store.orders.find((o) => o.id === selectedOrderId) ?? null,
     [store.orders, selectedOrderId]
+  );
+
+  const selectedOrderAlteracoes = useMemo(
+    () =>
+      selectedOrderId
+        ? store.alteracoes.filter((a) => a.pedidoId === selectedOrderId)
+        : [],
+    [store.alteracoes, selectedOrderId]
   );
 
   const editingOrder = useMemo(
@@ -88,6 +105,11 @@ export default function App() {
   const openEditOrderModal = (orderId: string) => {
     setEditingOrderId(orderId);
     setNewOrderModalOpen(true);
+  };
+
+  const openRegisterChangeForOrder = (orderId: string) => {
+    setChangeOrderPreselectId(orderId);
+    setActiveTab('alteracoes');
   };
 
   const closeOrderFormModal = () => {
@@ -123,7 +145,7 @@ export default function App() {
   };
 
   const handleExportCsv = () => {
-    const csv = exportOrdersToCsv(store.orders, store.todayISO);
+    const csv = exportOrdersToCsv(store.orders, store.todayISO, store.alteracoes);
     const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -168,6 +190,7 @@ export default function App() {
           let countLabel: number | null = null;
           if (item.id === 'pedidos') countLabel = store.metrics.pedidosAbertos;
           if (item.id === 'layouts') countLabel = store.metrics.layoutsPendentes;
+          if (item.id === 'alteracoes') countLabel = store.metrics.alteracoesRegistradas;
           if (item.id === 'retrabalhos') countLabel = store.metrics.retrabalhosAbertos;
 
           return (
@@ -388,9 +411,22 @@ export default function App() {
           {activeTab === 'layouts' && (
             <LayoutsView
               orders={store.orders}
+              alteracoes={store.alteracoes}
               initialFilter={layoutsFilterPreset}
               onClearFilter={() => setLayoutsFilterPreset(null)}
               onUpdateLayout={store.updateLayout}
+              onSelectOrder={setSelectedOrderId}
+              onOpenRegisterChange={openRegisterChangeForOrder}
+            />
+          )}
+
+          {activeTab === 'alteracoes' && (
+            <ChangesView
+              orders={store.orders}
+              alteracoes={store.alteracoes}
+              preselectedOrderId={changeOrderPreselectId}
+              onClearPreselectedOrder={() => setChangeOrderPreselectId(null)}
+              onRegisterChange={store.registerLayoutChange}
               onSelectOrder={setSelectedOrderId}
             />
           )}
@@ -413,10 +449,12 @@ export default function App() {
       {/* Drawers & Modals */}
       <OrderDetailDrawer
         order={selectedOrder}
+        orderAlteracoes={selectedOrderAlteracoes}
         todayISO={store.todayISO}
         nowISO={store.nowISO}
         onClose={() => setSelectedOrderId(null)}
         onEditOrder={openEditOrderModal}
+        onOpenRegisterChange={openRegisterChangeForOrder}
         onAdvanceStage={(id) => {
           store.advanceStage(id);
         }}

@@ -330,7 +330,9 @@ export function OrderFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="ord-etapa" className="block text-xs font-medium text-slate-700 mb-1">
-                {isEditing ? 'Etapa atual (18 etapas)' : 'Etapa inicial (18 etapas)'}
+                {isEditing
+                  ? `Etapa atual (${ETAPAS_PROCESSO.length} etapas)`
+                  : `Etapa inicial (${ETAPAS_PROCESSO.length} etapas)`}
               </label>
               <select
                 id="ord-etapa"

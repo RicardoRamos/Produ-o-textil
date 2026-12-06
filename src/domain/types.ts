@@ -17,6 +17,7 @@ export const ETAPAS_PROCESSO = [
   'Arte recebida',
   'Layout em elaboração',
   'Layout enviado para aprovação',
+  'Acompanhamento de alterações',
   'Layout aprovado',
   'Ficha visual liberada',
   'Compra de material',
@@ -53,6 +54,7 @@ export const MACRO_FASES: readonly MacroFase[] = [
       'Arte recebida',
       'Layout em elaboração',
       'Layout enviado para aprovação',
+      'Acompanhamento de alterações',
       'Layout aprovado',
       'Ficha visual liberada',
     ],
@@ -94,6 +96,10 @@ export const ETAPAS_VISUAIS = [
   {
     etapa: 'Layout enviado para aprovação',
     observacao: 'Cobrar retorno do cliente',
+  },
+  {
+    etapa: 'Acompanhamento de alterações',
+    observacao: 'Registrar ajustes de arte/layout',
   },
   {
     etapa: 'Layout aprovado',
@@ -195,6 +201,25 @@ export interface RetrabalhoRegistro {
   resolvidoEm?: string;
 }
 
+export type TipoAlteracao = 'Arte' | 'Layout' | 'Arte e Layout';
+export type OrigemAlteracao = 'Manual' | 'Automático';
+
+export interface AlteracaoProducao {
+  id: string;
+  pedidoId: string;
+  codigoPedido: string;
+  cliente: string;
+  tipo: TipoAlteracao;
+  origem: OrigemAlteracao;
+  versaoAnterior: string;
+  versaoNova: string;
+  descricao: string;
+  responsavel: string;
+  etapaNoMomento: EtapaProcesso;
+  movidoParaAcompanhamento: boolean;
+  criadoEm: string;
+}
+
 export interface ResumoItem<T extends string> {
   label: T;
   qtd: number;
@@ -207,7 +232,7 @@ export interface AtencaoItem {
   criterio: string;
   qtd: number;
   acaoSugerida: string;
-  targetTab: 'pedidos' | 'layouts' | 'retrabalhos';
+  targetTab: 'pedidos' | 'layouts' | 'alteracoes' | 'retrabalhos';
   filterPreset: string;
 }
 
@@ -236,11 +261,13 @@ export interface DashboardMetrics {
   layoutsAprovados: number;
   bloqueadosPorLayout: number;
   divergenciasVisuais: number;
+  alteracoesRegistradas: number;
+  emAcompanhamentoAlteracoes: number;
   atencaoVisual: AtencaoItem[];
   resumoEtapasVisuais: ResumoVisualItem[];
 }
 
-export type AppTab = 'painel' | 'pedidos' | 'esteira' | 'layouts' | 'retrabalhos';
+export type AppTab = 'painel' | 'pedidos' | 'esteira' | 'layouts' | 'alteracoes' | 'retrabalhos';
 
 export interface OrderFormInput {
   codigo: string;

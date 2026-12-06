@@ -1,5 +1,5 @@
 import { getTodayISO } from './productionRules';
-import type { PedidoProducao, RetrabalhoRegistro } from './types';
+import type { AlteracaoProducao, PedidoProducao, RetrabalhoRegistro } from './types';
 
 function shiftDays(baseDate: Date, deltaDays: number): string {
   const d = new Date(baseDate);
@@ -19,6 +19,7 @@ function shiftDays(baseDate: Date, deltaDays: number): string {
 export function createInitialSeedData(referenceDate: Date = new Date()): {
   orders: PedidoProducao[];
   reworks: RetrabalhoRegistro[];
+  alteracoes: AlteracaoProducao[];
 } {
   const nowISO = referenceDate.toISOString();
 
@@ -277,5 +278,40 @@ export function createInitialSeedData(referenceDate: Date = new Date()): {
     },
   ];
 
-  return { orders, reworks };
+  const alteracoes: AlteracaoProducao[] = [
+    {
+      id: 'alt-001',
+      pedidoId: 'ord-014',
+      codigoPedido: 'PED-2026-014',
+      cliente: 'Atlântica Uniformes Corporativos',
+      tipo: 'Layout',
+      origem: 'Manual',
+      versaoAnterior: 'v2.0',
+      versaoNova: 'v2.1',
+      descricao:
+        'Ajustada proporção do bordado do logo na manga direita conforme revisão comercial do cliente.',
+      responsavel: 'Diego Almeida',
+      etapaNoMomento: 'Acompanhamento de alterações',
+      movidoParaAcompanhamento: true,
+      criadoEm: `${shiftDays(referenceDate, -8)}T15:20:00.000Z`,
+    },
+    {
+      id: 'alt-002',
+      pedidoId: 'ord-016',
+      codigoPedido: 'PED-2026-016',
+      cliente: 'Clube Esportivo Serra Azul',
+      tipo: 'Arte e Layout',
+      origem: 'Manual',
+      versaoAnterior: 'v2.0',
+      versaoNova: 'v3.0',
+      descricao:
+        'Atualizado vetor do escudo oficial e realinhada numeração sublimada nas costas antes da liberação da ficha visual.',
+      responsavel: 'Diego Almeida',
+      etapaNoMomento: 'Acompanhamento de alterações',
+      movidoParaAcompanhamento: true,
+      criadoEm: `${shiftDays(referenceDate, -14)}T11:40:00.000Z`,
+    },
+  ];
+
+  return { orders, reworks, alteracoes };
 }

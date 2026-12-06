@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   CheckCircle2,
+  History,
   Link2,
   Lock,
   Unlock,
@@ -13,6 +14,7 @@ import {
 } from '../domain/productionRules';
 import {
   ETAPAS_VISUAIS,
+  type AlteracaoProducao,
   type EtapaVisual,
   type LayoutAnexo,
   type PedidoProducao,
@@ -24,6 +26,7 @@ import { StatusLayoutLabel } from './StatusText';
 
 interface LayoutsViewProps {
   orders: PedidoProducao[];
+  alteracoes: AlteracaoProducao[];
   initialFilter: string | null;
   onClearFilter: () => void;
   onUpdateLayout: (
@@ -42,6 +45,7 @@ interface LayoutsViewProps {
     successMessage?: string
   ) => void;
   onSelectOrder: (orderId: string) => void;
+  onOpenRegisterChange: (orderId: string) => void;
 }
 
 type LayoutFilterKey =
@@ -62,10 +66,12 @@ interface LightboxState {
 
 export function LayoutsView({
   orders,
+  alteracoes,
   initialFilter,
   onClearFilter,
   onUpdateLayout,
   onSelectOrder,
+  onOpenRegisterChange,
 }: LayoutsViewProps) {
   const [localFilter, setLocalFilter] = useState<LayoutFilterKey>('todos');
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
@@ -193,6 +199,7 @@ export function LayoutsView({
           filteredOrders.map((order) => {
             const blocked = isOrderLayoutBlocked(order);
             const isEditing = editingOrderId === order.id;
+            const orderChangesCount = alteracoes.filter((a) => a.pedidoId === order.id).length;
 
             return (
               <article key={order.id} className="p-5 space-y-4">
@@ -216,6 +223,17 @@ export function LayoutsView({
                       <span className="text-xs font-mono text-slate-500">
                         Versão {order.layout.versao}
                       </span>
+                      {orderChangesCount > 0 && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="text-xs font-mono tabular-nums text-slate-500">
+                            {orderChangesCount}{' '}
+                            {orderChangesCount === 1 ? 'alteração' : 'alterações'}
+                          </span>
+                        </>
+                      )}
                       <span className="text-slate-300" aria-hidden="true">
                         ·
                       </span>
@@ -321,6 +339,15 @@ export function LayoutsView({
                     >
                       <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                       {order.layout.divergenciaVisual ? 'Divergência: Sim' : 'Sem divergência'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenRegisterChange(order.id)}
+                      aria-label={`Registrar alteração de arte ou layout para ${order.codigo}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50/50 hover:bg-blue-100/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <History className="w-3.5 h-3.5" aria-hidden="true" />
+                      Registrar alteração
                     </button>
                   </div>
                 </div>

@@ -151,7 +151,7 @@ export function OrdersView({
             Carteira de Pedidos
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Controle de prazo, responsável, volume de peças e avanço das 18 etapas.
+            Controle de prazo, responsável, volume de peças e avanço das {ETAPAS_PROCESSO.length} etapas.
           </p>
         </div>
         <p className="text-xs font-mono tabular-nums text-slate-500">
@@ -229,7 +229,7 @@ export function OrdersView({
               onChange={(e) => setStageFilter(e.target.value as EtapaProcesso | 'Todas')}
               className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
             >
-              <option value="Todas">Todas as 18 etapas</option>
+              <option value="Todas">Todas as {ETAPAS_PROCESSO.length} etapas</option>
               {ETAPAS_PROCESSO.map((et, i) => (
                 <option key={et} value={et}>
                   {String(i + 1).padStart(2, '0')}. {et}
@@ -367,7 +367,7 @@ export function OrdersView({
                         </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span className="text-xs font-mono tabular-nums text-slate-500">
-                            {String(stageIdx).padStart(2, '0')}/18
+                            {String(stageIdx).padStart(2, '0')}/{ETAPAS_PROCESSO.length}
                           </span>
                           <StagnationAlert info={stagnation} />
                         </div>

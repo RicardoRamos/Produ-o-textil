@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   advanceOrderStage,
   applyOrderEdit,
+  bumpLayoutVersion,
   computeDashboardMetrics,
   getTodayISO,
   moveOrderToStage,
 } from '../domain/productionRules';
 import { createInitialSeedData } from '../domain/seedData';
 import type {
+  AlteracaoProducao,
   EtapaProcesso,
   EtapaVisual,
   LayoutAnexo,
@@ -16,6 +18,7 @@ import type {
   RetrabalhoRegistro,
   StatusGeral,
   StatusLayout,
+  TipoAlteracao,
 } from '../domain/types';
 
 const STORAGE_KEY = 'trama_producao_textil_v1';
@@ -24,6 +27,7 @@ const CHANNEL_NAME = 'trama_producao_sync_v1';
 interface StoredState {
   orders: PedidoProducao[];
   reworks: RetrabalhoRegistro[];
+  alteracoes: AlteracaoProducao[];
   lastUpdatedAt: string;
 }
 
@@ -45,6 +49,7 @@ function loadInitialState(): StoredState {
         return {
           orders: parsed.orders,
           reworks: parsed.reworks,
+          alteracoes: Array.isArray(parsed.alteracoes) ? parsed.alteracoes : [],
           lastUpdatedAt: parsed.lastUpdatedAt ?? new Date().toISOString(),
         };
       }
@@ -100,7 +105,10 @@ export function useProductionStore() {
         channel = new BroadcastChannel(CHANNEL_NAME);
         channel.onmessage = (event: MessageEvent<StoredState>) => {
           if (event.data && Array.isArray(event.data.orders)) {
-            setState(event.data);
+            setState({
+              ...event.data,
+              alteracoes: Array.isArray(event.data.alteracoes) ? event.data.alteracoes : [],
+            });
           }
         };
       } catch {
@@ -130,8 +138,9 @@ export function useProductionStore() {
   }, []);
 
   const metrics = useMemo(
-    () => computeDashboardMetrics(state.orders, state.reworks, todayISO, nowISO),
-    [state.orders, state.reworks, todayISO, nowISO]
+    () =>
+      computeDashboardMetrics(state.orders, state.reworks, todayISO, nowISO, state.alteracoes),
+    [state.orders, state.reworks, state.alteracoes, todayISO, nowISO]
   );
 
   const createOrder = useCallback(
@@ -222,18 +231,112 @@ export function useProductionStore() {
       const trimmedCode = input.codigo.trim();
       const trimmedClient = input.cliente.trim();
 
-      commitState((prev) => ({
-        ...prev,
-        orders: prev.orders.map((order) =>
-          order.id === orderId ? applyOrderEdit(order, input, nowISO) : order
-        ),
-        reworks: prev.reworks.map((rework) =>
-          rework.pedidoId === orderId
-            ? { ...rework, codigoPedido: trimmedCode, cliente: trimmedClient }
-            : rework
-        ),
-        lastUpdatedAt: nowISO,
-      }));
+      commitState((prev) => {
+        let autoChange: AlteracaoProducao | null = null;
+
+        const nextOrders = prev.orders.map((order) => {
+          if (order.id !== orderId) return order;
+          const edited = applyOrderEdit(order, input, nowISO);
+
+          const arteLinkChanged =
+            edited.layout.linkArteOriginal !== order.layout.linkArteOriginal;
+          const arteFileChanged =
+            (edited.layout.arteAnexo?.uploadedAt ?? null) !==
+            (order.layout.arteAnexo?.uploadedAt ?? null);
+          const mockupLinkChanged = edited.layout.linkMockup !== order.layout.linkMockup;
+          const mockupFileChanged =
+            (edited.layout.mockupAnexo?.uploadedAt ?? null) !==
+            (order.layout.mockupAnexo?.uploadedAt ?? null);
+          const ajusteSolicitadoNow =
+            edited.layout.statusLayout === 'Ajuste solicitado' &&
+            order.layout.statusLayout !== 'Ajuste solicitado';
+
+          const arteChanged = arteLinkChanged || arteFileChanged;
+          const layoutChanged = mockupLinkChanged || mockupFileChanged || ajusteSolicitadoNow;
+
+          if (arteChanged || layoutChanged) {
+            const nextVersion = bumpLayoutVersion(order.layout.versao);
+            const parts: string[] = [];
+            if (arteFileChanged) {
+              parts.push(
+                edited.layout.arteAnexo
+                  ? `Arte anexada (${edited.layout.arteAnexo.name})`
+                  : 'Anexo da arte original removido'
+              );
+            }
+            if (arteLinkChanged) parts.push('Link da arte original atualizado');
+            if (mockupFileChanged) {
+              parts.push(
+                edited.layout.mockupAnexo
+                  ? `Mockup anexado (${edited.layout.mockupAnexo.name})`
+                  : 'Anexo do mockup removido'
+              );
+            }
+            if (mockupLinkChanged) parts.push('Link do mockup atualizado');
+            if (ajusteSolicitadoNow) parts.push('Status do layout alterado para Ajuste solicitado');
+
+            const tipo: TipoAlteracao =
+              arteChanged && layoutChanged
+                ? 'Arte e Layout'
+                : arteChanged
+                  ? 'Arte'
+                  : 'Layout';
+
+            autoChange = {
+              id: `alt-${Date.now().toString(36)}`,
+              pedidoId: order.id,
+              codigoPedido: edited.codigo,
+              cliente: edited.cliente,
+              tipo,
+              origem: 'Automático',
+              versaoAnterior: order.layout.versao,
+              versaoNova: nextVersion,
+              descricao: `${parts.join('; ')} na edição do pedido.`,
+              responsavel: edited.responsavel || 'Equipe de Produção',
+              etapaNoMomento: edited.etapaAtual,
+              movidoParaAcompanhamento: edited.etapaAtual === 'Acompanhamento de alterações',
+              criadoEm: nowISO,
+            };
+
+            return {
+              ...edited,
+              layout: {
+                ...edited.layout,
+                versao: nextVersion,
+              },
+              historicoEtapas: [
+                ...edited.historicoEtapas,
+                {
+                  etapa: edited.etapaAtual,
+                  enteredAt: nowISO,
+                  responsavel: edited.responsavel || 'Equipe de Produção',
+                  nota: `Alteração de ${tipo} (${order.layout.versao} → ${nextVersion}): ${parts.join('; ')}.`,
+                },
+              ],
+            };
+          }
+
+          return edited;
+        });
+
+        const syncedAlteracoes = prev.alteracoes.map((alt) =>
+          alt.pedidoId === orderId
+            ? { ...alt, codigoPedido: trimmedCode, cliente: trimmedClient }
+            : alt
+        );
+
+        return {
+          ...prev,
+          orders: nextOrders,
+          reworks: prev.reworks.map((rework) =>
+            rework.pedidoId === orderId
+              ? { ...rework, codigoPedido: trimmedCode, cliente: trimmedClient }
+              : rework
+          ),
+          alteracoes: autoChange ? [autoChange, ...syncedAlteracoes] : syncedAlteracoes,
+          lastUpdatedAt: nowISO,
+        };
+      });
       showNotice('success', `Pedido ${trimmedCode} atualizado com sucesso.`);
     },
     [commitState, showNotice]
@@ -247,6 +350,7 @@ export function useProductionStore() {
         ...prev,
         orders: prev.orders.filter((o) => o.id !== orderId),
         reworks: prev.reworks.filter((r) => r.pedidoId !== orderId),
+        alteracoes: prev.alteracoes.filter((a) => a.pedidoId !== orderId),
         lastUpdatedAt: nowISO,
       }));
       if (target) {
@@ -347,35 +451,151 @@ export function useProductionStore() {
       successMessage?: string
     ) => {
       const nowISO = new Date().toISOString();
-      commitState((prev) => ({
-        ...prev,
-        orders: prev.orders.map((order) => {
+      commitState((prev) => {
+        let autoChange: AlteracaoProducao | null = null;
+
+        const nextOrders = prev.orders.map((order) => {
           if (order.id !== orderId) return order;
           const nextStatusLayout = patch.statusLayout ?? order.layout.statusLayout;
           const approvedNow =
             patch.statusLayout === 'Aprovado' && order.layout.statusLayout !== 'Aprovado';
+          const ajusteSolicitadoNow =
+            patch.statusLayout === 'Ajuste solicitado' &&
+            order.layout.statusLayout !== 'Ajuste solicitado';
+
+          const arteFileChanged =
+            patch.arteAnexo !== undefined &&
+            (patch.arteAnexo?.uploadedAt ?? null) !== (order.layout.arteAnexo?.uploadedAt ?? null);
+          const mockupFileChanged =
+            patch.mockupAnexo !== undefined &&
+            (patch.mockupAnexo?.uploadedAt ?? null) !==
+              (order.layout.mockupAnexo?.uploadedAt ?? null);
+          const arteLinkChanged =
+            patch.linkArteOriginal !== undefined &&
+            patch.linkArteOriginal !== order.layout.linkArteOriginal;
+          const mockupLinkChanged =
+            patch.linkMockup !== undefined && patch.linkMockup !== order.layout.linkMockup;
+          const divergenceFlagged =
+            patch.divergenciaVisual === true && !order.layout.divergenciaVisual;
+          const notaChanged =
+            patch.notaDivergencia !== undefined &&
+            patch.notaDivergencia.trim() !== (order.layout.notaDivergencia ?? '').trim() &&
+            patch.notaDivergencia.trim().length > 0;
+
+          const arteChanged = arteFileChanged || arteLinkChanged;
+          const layoutChanged =
+            mockupFileChanged ||
+            mockupLinkChanged ||
+            ajusteSolicitadoNow ||
+            divergenceFlagged ||
+            notaChanged;
+          const hasVisualAlteration = arteChanged || layoutChanged;
+
+          const nextVersion =
+            patch.versao ??
+            (hasVisualAlteration ? bumpLayoutVersion(order.layout.versao) : order.layout.versao);
+
           const nextBloqueio =
             patch.bloqueiaProducao !== undefined
               ? patch.bloqueiaProducao
               : approvedNow
                 ? false
-                : order.layout.bloqueiaProducao;
-          const nextEtapaVisual =
+                : ajusteSolicitadoNow
+                  ? true
+                  : order.layout.bloqueiaProducao;
+
+          const nextEtapaVisual: EtapaVisual =
             patch.etapaVisual ??
-            (approvedNow ? 'Layout aprovado' : order.layout.etapaVisual);
+            (approvedNow
+              ? 'Layout aprovado'
+              : ajusteSolicitadoNow
+                ? 'Acompanhamento de alterações'
+                : order.layout.etapaVisual);
 
           let nextOrderStatus = order.status;
           if (approvedNow && order.status === 'Aguardando aprovação') {
             nextOrderStatus = 'Em andamento';
+          } else if (ajusteSolicitadoNow && order.status !== 'Concluído') {
+            nextOrderStatus = 'Aguardando aprovação';
+          }
+
+          const nextEtapaAtual: EtapaProcesso =
+            ajusteSolicitadoNow && order.status !== 'Concluído'
+              ? 'Acompanhamento de alterações'
+              : order.etapaAtual;
+
+          let nextHistorico = order.historicoEtapas;
+
+          if (hasVisualAlteration) {
+            const parts: string[] = [];
+            if (arteFileChanged) {
+              parts.push(
+                patch.arteAnexo
+                  ? `Nova arte original anexada (${patch.arteAnexo.name})`
+                  : 'Arquivo da arte original removido'
+              );
+            }
+            if (arteLinkChanged) parts.push('Link da arte original atualizado');
+            if (mockupFileChanged) {
+              parts.push(
+                patch.mockupAnexo
+                  ? `Novo mockup/layout anexado (${patch.mockupAnexo.name})`
+                  : 'Arquivo do mockup removido'
+              );
+            }
+            if (mockupLinkChanged) parts.push('Link do mockup atualizado');
+            if (ajusteSolicitadoNow) parts.push('Ajuste de layout solicitado');
+            if (divergenceFlagged) parts.push('Divergência visual sinalizada');
+            if (notaChanged && patch.notaDivergencia) {
+              parts.push(`Nota: ${patch.notaDivergencia.trim()}`);
+            }
+
+            const tipo: TipoAlteracao =
+              arteChanged && layoutChanged
+                ? 'Arte e Layout'
+                : arteChanged
+                  ? 'Arte'
+                  : 'Layout';
+
+            const descricao = `${parts.join('; ')}.`;
+
+            autoChange = {
+              id: `alt-${Date.now().toString(36)}`,
+              pedidoId: order.id,
+              codigoPedido: order.codigo,
+              cliente: order.cliente,
+              tipo,
+              origem: 'Automático',
+              versaoAnterior: order.layout.versao,
+              versaoNova: nextVersion,
+              descricao,
+              responsavel: order.responsavel || 'Equipe de Arte/Layout',
+              etapaNoMomento: nextEtapaAtual,
+              movidoParaAcompanhamento: nextEtapaAtual === 'Acompanhamento de alterações',
+              criadoEm: nowISO,
+            };
+
+            nextHistorico = [
+              ...order.historicoEtapas,
+              {
+                etapa: nextEtapaAtual,
+                enteredAt: nowISO,
+                responsavel: order.responsavel || 'Equipe de Arte/Layout',
+                nota: `Registro de alteração (${tipo} · ${order.layout.versao} → ${nextVersion}): ${descricao}`,
+              },
+            ];
           }
 
           return {
             ...order,
             status: nextOrderStatus,
+            etapaAtual: nextEtapaAtual,
+            historicoEtapas: nextHistorico,
             atualizadoEm: nowISO,
             layout: {
               ...order.layout,
               ...patch,
+              versao: nextVersion,
               statusLayout: nextStatusLayout,
               bloqueiaProducao: nextBloqueio,
               etapaVisual: nextEtapaVisual,
@@ -383,14 +603,104 @@ export function useProductionStore() {
               atualizadoEm: nowISO,
             },
           };
-        }),
-        lastUpdatedAt: nowISO,
-      }));
+        });
+
+        return {
+          ...prev,
+          orders: nextOrders,
+          alteracoes: autoChange ? [autoChange, ...prev.alteracoes] : prev.alteracoes,
+          lastUpdatedAt: nowISO,
+        };
+      });
       if (successMessage) {
         showNotice('success', successMessage);
       }
     },
     [commitState, showNotice]
+  );
+
+  const registerLayoutChange = useCallback(
+    (payload: {
+      pedidoId: string;
+      tipo: TipoAlteracao;
+      descricao: string;
+      responsavel: string;
+      moverParaAcompanhamento: boolean;
+    }) => {
+      const target = state.orders.find((o) => o.id === payload.pedidoId);
+      if (!target) return;
+
+      const nowISO = new Date().toISOString();
+      const nextVersion = bumpLayoutVersion(target.layout.versao);
+      const responsavelFinal = payload.responsavel.trim() || target.responsavel || 'Equipe de Arte';
+      const descricaoFinal = payload.descricao.trim();
+      const nextStage: EtapaProcesso = payload.moverParaAcompanhamento
+        ? 'Acompanhamento de alterações'
+        : target.etapaAtual;
+
+      const record: AlteracaoProducao = {
+        id: `alt-${Date.now().toString(36)}`,
+        pedidoId: target.id,
+        codigoPedido: target.codigo,
+        cliente: target.cliente,
+        tipo: payload.tipo,
+        origem: 'Manual',
+        versaoAnterior: target.layout.versao,
+        versaoNova: nextVersion,
+        descricao: descricaoFinal,
+        responsavel: responsavelFinal,
+        etapaNoMomento: nextStage,
+        movidoParaAcompanhamento: payload.moverParaAcompanhamento,
+        criadoEm: nowISO,
+      };
+
+      commitState((prev) => ({
+        ...prev,
+        alteracoes: [record, ...prev.alteracoes],
+        orders: prev.orders.map((order) => {
+          if (order.id !== target.id) return order;
+          return {
+            ...order,
+            etapaAtual: nextStage,
+            status:
+              payload.moverParaAcompanhamento && order.status !== 'Concluído'
+                ? 'Aguardando aprovação'
+                : order.status,
+            atualizadoEm: nowISO,
+            layout: {
+              ...order.layout,
+              versao: nextVersion,
+              etapaVisual: payload.moverParaAcompanhamento
+                ? 'Acompanhamento de alterações'
+                : order.layout.etapaVisual,
+              statusLayout: payload.moverParaAcompanhamento
+                ? 'Ajuste solicitado'
+                : order.layout.statusLayout,
+              bloqueiaProducao: payload.moverParaAcompanhamento
+                ? true
+                : order.layout.bloqueiaProducao,
+              atualizadoEm: nowISO,
+            },
+            historicoEtapas: [
+              ...order.historicoEtapas,
+              {
+                etapa: nextStage,
+                enteredAt: nowISO,
+                responsavel: responsavelFinal,
+                nota: `Alteração de ${payload.tipo} (${target.layout.versao} → ${nextVersion}): ${descricaoFinal}`,
+              },
+            ],
+          };
+        }),
+        lastUpdatedAt: nowISO,
+      }));
+
+      showNotice(
+        'success',
+        `Alteração de ${payload.tipo} registrada em ${target.codigo} (${target.layout.versao} → ${nextVersion}).`
+      );
+    },
+    [commitState, showNotice, state.orders]
   );
 
   const createRework = useCallback(
@@ -477,6 +787,7 @@ export function useProductionStore() {
         });
 
         return {
+          ...prev,
           orders: nextOrders,
           reworks: nextReworks,
           lastUpdatedAt: nowISO,
@@ -496,6 +807,7 @@ export function useProductionStore() {
     commitState(() => ({
       orders: seed.orders,
       reworks: seed.reworks,
+      alteracoes: seed.alteracoes,
       lastUpdatedAt: nowISO,
     }));
     showNotice('success', 'Base de produção restaurada para os dados iniciais da planilha.');
@@ -504,6 +816,7 @@ export function useProductionStore() {
   return {
     orders: state.orders,
     reworks: state.reworks,
+    alteracoes: state.alteracoes,
     lastUpdatedAt: state.lastUpdatedAt,
     todayISO,
     nowISO,
@@ -518,6 +831,7 @@ export function useProductionStore() {
     moveToStage: handleMoveToStage,
     updateOrderStatus,
     updateLayout,
+    registerLayoutChange,
     createRework,
     resolveRework,
     resetToSeed,

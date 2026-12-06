@@ -64,7 +64,7 @@ export function PipelineView({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Esteira de Produção (18 Etapas)
+              Esteira de Produção ({ETAPAS_PROCESSO.length} Etapas)
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
               Acompanhe cada pedido da entrada até a entrega e movimente etapas em tempo real.
@@ -99,7 +99,7 @@ export function PipelineView({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Todas (18)
+            Todas ({ETAPAS_PROCESSO.length})
           </button>
           {MACRO_FASES.map((fase) => (
             <button
