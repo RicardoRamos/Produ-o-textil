@@ -146,14 +146,14 @@ export function LayoutsView({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Controle Visual de Layouts e Aprovações
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Anexe artes, mockups e fichas em imagem ou PDF direto do celular ou computador, valide travas e aprove antes da produção.
           </p>
         </div>
-        <span className="text-xs font-mono tabular-nums text-slate-500">
+        <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
           {filteredOrders.length} de {orders.length} layouts
         </span>
       </div>
@@ -162,7 +162,7 @@ export function LayoutsView({
       <div
         role="group"
         aria-label="Filtrar layouts"
-        className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
+        className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg"
       >
         {filterButtons.map((btn) => (
           <button
@@ -171,8 +171,8 @@ export function LayoutsView({
             onClick={() => setFilter(btn.key)}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
               activeFilter === btn.key
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {btn.label}
@@ -181,16 +181,16 @@ export function LayoutsView({
       </div>
 
       {/* Layouts List */}
-      <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg divide-y divide-slate-200 dark:divide-slate-800">
         {filteredOrders.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <p className="text-sm font-medium text-slate-800">
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
               Nenhum layout encontrado neste filtro.
             </p>
             <button
               type="button"
               onClick={() => setFilter('todos')}
-              className="text-xs font-medium text-blue-700 hover:underline"
+              className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
             >
               Ver todos os layouts
             </button>
@@ -204,44 +204,51 @@ export function LayoutsView({
             return (
               <article key={order.id} className="p-5 space-y-4">
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1.5 min-w-0">
+                    <h2 className="text-base sm:text-lg font-bold tracking-tight text-slate-950 dark:text-white leading-snug">
+                      <button
+                        type="button"
+                        onClick={() => onSelectOrder(order.id)}
+                        className="text-left hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
+                      >
+                        {order.cliente}
+                      </button>
+                    </h2>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                       <button
                         type="button"
                         onClick={() => onSelectOrder(order.id)}
-                        className="font-mono tabular-nums text-xs font-semibold text-blue-700 hover:underline"
+                        className="font-mono tabular-nums text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline"
                       >
                         {order.codigo}
                       </button>
-                      <span className="text-slate-300" aria-hidden="true">
+                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                         ·
                       </span>
-                      <h2 className="text-sm font-semibold text-slate-900">{order.cliente}</h2>
-                      <span className="text-slate-300" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="text-xs font-mono text-slate-500">
+                      <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                         Versão {order.layout.versao}
                       </span>
                       {orderChangesCount > 0 && (
                         <>
-                          <span className="text-slate-300" aria-hidden="true">
+                          <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-xs font-mono tabular-nums text-slate-500">
+                          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                             {orderChangesCount}{' '}
                             {orderChangesCount === 1 ? 'alteração' : 'alterações'}
                           </span>
                         </>
                       )}
-                      <span className="text-slate-300" aria-hidden="true">
+                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                         ·
                       </span>
                       <StatusLayoutLabel status={order.layout.statusLayout} bloqueado={blocked} />
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-slate-600 dark:text-slate-400">
                       {order.produto} · Etapa atual de produção:{' '}
-                      <strong className="font-medium text-slate-800">{order.etapaAtual}</strong>
+                      <strong className="font-medium text-slate-800 dark:text-slate-200">
+                        {order.etapaAtual}
+                      </strong>
                     </p>
                   </div>
 
@@ -262,7 +269,7 @@ export function LayoutsView({
                           )
                         }
                         aria-label={`Aprovar layout de ${order.codigo}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-md transition-colors whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-700 dark:bg-emerald-600 hover:bg-emerald-800 dark:hover:bg-emerald-500 rounded-md transition-colors whitespace-nowrap shrink-0"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                         Aprovar Layout
@@ -280,7 +287,7 @@ export function LayoutsView({
                           )
                         }
                         disabled={order.layout.etapaVisual === 'Ficha visual liberada'}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                       >
                         {order.layout.etapaVisual === 'Ficha visual liberada'
                           ? 'Ficha visual liberada'
@@ -302,8 +309,8 @@ export function LayoutsView({
                       aria-label={`Alternar bloqueio de produção para ${order.codigo}`}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         order.layout.bloqueiaProducao
-                          ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-                          : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                          ? 'border-red-200 dark:border-red-800/80 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       {order.layout.bloqueiaProducao ? (
@@ -333,8 +340,8 @@ export function LayoutsView({
                       aria-label={`Alternar divergência visual para ${order.codigo}`}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap shrink-0 ${
                         order.layout.divergenciaVisual
-                          ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-                          : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                          ? 'border-red-200 dark:border-red-800/80 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -344,7 +351,7 @@ export function LayoutsView({
                       type="button"
                       onClick={() => onOpenRegisterChange(order.id)}
                       aria-label={`Registrar alteração de arte ou layout para ${order.codigo}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50/50 hover:bg-blue-100/70 rounded-md transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/80 bg-blue-50/50 dark:bg-blue-950/50 hover:bg-blue-100/70 dark:hover:bg-blue-900/60 rounded-md transition-colors whitespace-nowrap shrink-0"
                     >
                       <History className="w-3.5 h-3.5" aria-hidden="true" />
                       Registrar alteração
@@ -352,13 +359,13 @@ export function LayoutsView({
                   </div>
                 </div>
 
-                {/* Etapa Visual + Direct Image Attachment Slots (Mobile / Desktop) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-3 border-t border-slate-100">
+                {/* Etapa Visual + Direct Image Attachment Slots */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
                   <div className="lg:col-span-3 space-y-2">
                     <div>
                       <label
                         htmlFor={`visual-stage-${order.id}`}
-                        className="block text-xs font-medium text-slate-600 mb-1.5"
+                        className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
                       >
                         Etapa visual
                       </label>
@@ -372,7 +379,7 @@ export function LayoutsView({
                             `Etapa visual de ${order.codigo} atualizada para "${e.target.value}".`
                           )
                         }
-                        className="w-full px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         {ETAPAS_VISUAIS.map((item) => (
                           <option key={item.etapa} value={item.etapa}>
@@ -386,7 +393,7 @@ export function LayoutsView({
                       <button
                         type="button"
                         onClick={() => startEditingLinks(order)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-blue-700"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400"
                       >
                         <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                         Editar links externos / nota
@@ -460,19 +467,19 @@ export function LayoutsView({
                 </div>
 
                 {order.layout.divergenciaVisual && order.layout.notaDivergencia && !isEditing && (
-                  <div className="p-3 bg-red-50/70 border border-red-200 rounded-md text-xs text-red-900">
+                  <div className="p-3 bg-red-50/70 dark:bg-red-950/50 border border-red-200 dark:border-red-800/80 rounded-md text-xs text-red-900 dark:text-red-200">
                     <strong className="font-semibold">Divergência registrada:</strong>{' '}
                     {order.layout.notaDivergencia}
                   </div>
                 )}
 
                 {isEditing && (
-                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-3">
+                  <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-md space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label
                           htmlFor={`arte-${order.id}`}
-                          className="block text-xs font-medium text-slate-700 mb-1"
+                          className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
                         >
                           Link opcional da arte original (Drive / URL)
                         </label>
@@ -482,13 +489,13 @@ export function LayoutsView({
                           value={arteDraft}
                           onChange={(e) => setArteDraft(e.target.value)}
                           placeholder="https://..."
-                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                          className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor={`mockup-${order.id}`}
-                          className="block text-xs font-medium text-slate-700 mb-1"
+                          className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
                         >
                           Link opcional do mockup / layout (Drive / URL)
                         </label>
@@ -498,14 +505,14 @@ export function LayoutsView({
                           value={mockupDraft}
                           onChange={(e) => setMockupDraft(e.target.value)}
                           placeholder="https://..."
-                          className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                          className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                         />
                       </div>
                     </div>
                     <div>
                       <label
                         htmlFor={`nota-div-${order.id}`}
-                        className="block text-xs font-medium text-slate-700 mb-1"
+                        className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
                       >
                         Observação de conferência / divergência visual
                       </label>
@@ -515,21 +522,21 @@ export function LayoutsView({
                         value={notaDraft}
                         onChange={(e) => setNotaDraft(e.target.value)}
                         placeholder="Descreva ajustes ou desvios identificados..."
-                        className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                        className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                       />
                     </div>
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setEditingOrderId(null)}
-                        className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                        className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                       >
                         Cancelar
                       </button>
                       <button
                         type="button"
                         onClick={() => saveLinks(order)}
-                        className="px-3 py-1.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md"
+                        className="px-3 py-1.5 text-xs font-medium text-white bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 rounded-md"
                       >
                         Salvar referências
                       </button>

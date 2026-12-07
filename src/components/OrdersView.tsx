@@ -105,7 +105,8 @@ export function OrdersView({
       if (stageFilter !== 'Todas' && order.etapaAtual !== stageFilter) return false;
 
       if (query) {
-        const haystack = `${order.codigo} ${order.cliente} ${order.produto} ${order.responsavel} ${order.etapaAtual}`.toLowerCase();
+        const haystack =
+          `${order.codigo} ${order.cliente} ${order.produto} ${order.responsavel} ${order.etapaAtual}`.toLowerCase();
         if (!haystack.includes(query)) return false;
       }
 
@@ -147,27 +148,28 @@ export function OrdersView({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Carteira de Pedidos
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Controle de prazo, responsável, volume de peças e avanço das {ETAPAS_PROCESSO.length} etapas.
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Controle de prazo, responsável, volume de peças e avanço das {ETAPAS_PROCESSO.length}{' '}
+            etapas.
           </p>
         </div>
-        <p className="text-xs font-mono tabular-nums text-slate-500">
+        <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
           Exibindo {filteredOrders.length} de {orders.length} pedidos
         </p>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-4 relative">
             <label htmlFor="orders-search" className="sr-only">
               Buscar pedido por código, cliente ou produto
             </label>
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -176,7 +178,7 @@ export function OrdersView({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar código, cliente, produto ou responsável..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
 
@@ -188,7 +190,7 @@ export function OrdersView({
               id="filter-status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusGeral | 'Todos')}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="Todos">Todos os status</option>
               {STATUS_GERAL_LIST.map((st) => (
@@ -209,7 +211,7 @@ export function OrdersView({
               onChange={(e) =>
                 setRiskFilter(e.target.value as RiscoPrazo | 'Parado48h' | 'Todos')
               }
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="Todos">Todos os alertas</option>
               <option value="Atrasado">Atrasados</option>
@@ -227,7 +229,7 @@ export function OrdersView({
               id="filter-stage"
               value={stageFilter}
               onChange={(e) => setStageFilter(e.target.value as EtapaProcesso | 'Todas')}
-              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="Todas">Todas as {ETAPAS_PROCESSO.length} etapas</option>
               {ETAPAS_PROCESSO.map((et, i) => (
@@ -240,12 +242,15 @@ export function OrdersView({
         </div>
 
         {(activePresetLabel || hasActiveFilters) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-            <div className="flex items-center gap-2 text-slate-600">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+              <SlidersHorizontal
+                className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400"
+                aria-hidden="true"
+              />
               <span>
                 Filtro ativo:{' '}
-                <strong className="font-semibold text-slate-900">
+                <strong className="font-semibold text-slate-900 dark:text-white">
                   {activePresetLabel ?? 'Filtros combinados'}
                 </strong>
               </span>
@@ -253,7 +258,7 @@ export function OrdersView({
             <button
               type="button"
               onClick={resetAllFilters}
-              className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900 font-medium"
+              className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               Limpar filtros
@@ -263,13 +268,13 @@ export function OrdersView({
       </div>
 
       {/* High-Density Data Table */}
-      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
         {filteredOrders.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <p className="text-sm font-medium text-slate-800">
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
               Nenhum pedido encontrado para os filtros aplicados.
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Ajuste os critérios de busca ou cadastre um novo pedido de produção têxtil.
             </p>
             <div className="flex items-center justify-center gap-3 pt-2">
@@ -277,7 +282,7 @@ export function OrdersView({
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="px-4 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-md hover:bg-slate-50 whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
                 >
                   Limpar filtros
                 </button>
@@ -285,7 +290,7 @@ export function OrdersView({
               <button
                 type="button"
                 onClick={onOpenNewOrder}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 dark:bg-blue-600 hover:bg-blue-800 dark:hover:bg-blue-500 rounded-md whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Novo Pedido
@@ -296,13 +301,15 @@ export function OrdersView({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
-                  <th className="py-2.5 pl-4 pr-2 whitespace-nowrap">Pedido / Cliente</th>
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <th className="py-2.5 pl-4 pr-2 whitespace-nowrap">Cliente / Pedido</th>
                   <th className="py-2.5 px-2.5 whitespace-nowrap">Etapa atual</th>
                   <th className="py-2.5 px-2.5 whitespace-nowrap">Status</th>
                   <th className="py-2.5 px-2.5 whitespace-nowrap">Prazo / Risco</th>
                   <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Peças</th>
-                  <th className="py-2.5 px-2.5 whitespace-nowrap hidden 2xl:table-cell">Responsável</th>
+                  <th className="py-2.5 px-2.5 whitespace-nowrap hidden 2xl:table-cell">
+                    Responsável
+                  </th>
                   <th className="py-2.5 pl-2.5 pr-4 text-right whitespace-nowrap">Ações</th>
                 </tr>
               </thead>
@@ -320,21 +327,24 @@ export function OrdersView({
                   return (
                     <tr
                       key={order.id}
-                      className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/80 transition-colors"
+                      className="border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                     >
-                      <td className="py-3 pl-4 pr-2 align-top max-w-[250px]">
+                      <td className="py-3.5 pl-4 pr-2 align-top max-w-[290px]">
                         <button
                           type="button"
                           onClick={() => onSelectOrder(order.id)}
                           className="text-left group focus-visible:outline-none w-full"
                         >
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono tabular-nums text-xs font-semibold text-blue-700 group-hover:underline whitespace-nowrap">
+                          <p className="text-[15px] font-bold tracking-tight text-slate-950 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors leading-snug truncate">
+                            {order.cliente}
+                          </p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="font-mono tabular-nums text-xs font-semibold text-blue-700 dark:text-blue-400 group-hover:underline whitespace-nowrap">
                               {order.codigo}
                             </span>
                             {layoutBlocked && (
                               <span
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 whitespace-nowrap"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-red-700 dark:text-red-400 whitespace-nowrap"
                                 title="Bloqueado por aprovação de layout"
                               >
                                 <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -342,16 +352,15 @@ export function OrdersView({
                               </span>
                             )}
                           </div>
-                          <p className="text-sm font-medium text-slate-900 mt-0.5 truncate">
-                            {order.cliente}
-                          </p>
-                          <p className="text-xs text-slate-500 truncate">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                             {order.produto}
                             <span className="2xl:hidden">
                               {' '}·{' '}
                               <span
                                 className={
-                                  order.responsavel.trim() ? '' : 'text-red-700 font-medium'
+                                  order.responsavel.trim()
+                                    ? ''
+                                    : 'text-red-700 dark:text-red-400 font-medium'
                                 }
                               >
                                 {order.responsavel.trim() || 'Sem responsável'}
@@ -361,24 +370,24 @@ export function OrdersView({
                         </button>
                       </td>
 
-                      <td className="py-3 px-2.5 align-top max-w-[205px]">
-                        <p className="text-sm font-medium text-slate-900 leading-snug">
+                      <td className="py-3.5 px-2.5 align-top max-w-[205px]">
+                        <p className="text-sm font-medium text-slate-900 dark:text-slate-100 leading-snug">
                           {order.etapaAtual}
                         </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="text-xs font-mono tabular-nums text-slate-500">
+                          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                             {String(stageIdx).padStart(2, '0')}/{ETAPAS_PROCESSO.length}
                           </span>
                           <StagnationAlert info={stagnation} />
                         </div>
                       </td>
 
-                      <td className="py-3 px-2.5 align-top">
+                      <td className="py-3.5 px-2.5 align-top">
                         <StatusGeralLabel status={order.status} />
                       </td>
 
-                      <td className="py-3 px-2.5 align-top whitespace-nowrap">
-                        <p className="text-xs font-mono tabular-nums text-slate-700">
+                      <td className="py-3.5 px-2.5 align-top whitespace-nowrap">
+                        <p className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           {formatDateBR(order.prazoEntrega)}
                         </p>
                         <div className="mt-0.5">
@@ -386,33 +395,35 @@ export function OrdersView({
                         </div>
                       </td>
 
-                      <td className="py-3 px-2.5 text-right align-top whitespace-nowrap">
-                        <p className="font-mono tabular-nums text-sm font-medium text-slate-900">
+                      <td className="py-3.5 px-2.5 text-right align-top whitespace-nowrap">
+                        <p className="font-mono tabular-nums text-sm font-medium text-slate-900 dark:text-white">
                           {order.pecasConcluidas.toLocaleString('pt-BR')} /{' '}
                           {order.pecasPrevistas.toLocaleString('pt-BR')}
                         </p>
-                        <p className="font-mono tabular-nums text-xs text-slate-500 mt-0.5">
+                        <p className="font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           {pct}%
                         </p>
                       </td>
 
-                      <td className="py-3 px-2.5 align-top hidden 2xl:table-cell whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 align-top hidden 2xl:table-cell whitespace-nowrap">
                         <span
                           className={`text-sm ${
-                            order.responsavel.trim() ? 'text-slate-700' : 'text-red-700 font-medium'
+                            order.responsavel.trim()
+                              ? 'text-slate-700 dark:text-slate-300'
+                              : 'text-red-700 dark:text-red-400 font-medium'
                           }`}
                         >
                           {order.responsavel.trim() || 'Sem responsável'}
                         </span>
                       </td>
 
-                      <td className="py-3 pl-2.5 pr-4 text-right align-top whitespace-nowrap">
+                      <td className="py-3.5 pl-2.5 pr-4 text-right align-top whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => onEditOrder(order.id)}
                             aria-label={`Editar pedido ${order.codigo}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 border border-blue-200 bg-blue-50/50 rounded-md hover:bg-blue-100/70 transition-colors whitespace-nowrap shrink-0"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/80 bg-blue-50/50 dark:bg-blue-950/50 rounded-md hover:bg-blue-100/70 dark:hover:bg-blue-900/60 transition-colors whitespace-nowrap shrink-0"
                           >
                             <Pencil className="w-3 h-3" aria-hidden="true" />
                             Editar
@@ -421,7 +432,7 @@ export function OrdersView({
                             type="button"
                             onClick={() => onSelectOrder(order.id)}
                             aria-label={`Abrir detalhes de ${order.codigo}`}
-                            className="px-2.5 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
+                            className="px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
                           >
                             Detalhes
                           </button>
@@ -433,8 +444,8 @@ export function OrdersView({
                               className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                                 layoutBlocked &&
                                 order.etapaAtual === 'Layout enviado para aprovação'
-                                  ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
-                                  : 'bg-slate-900 text-white hover:bg-slate-800'
+                                  ? 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/80 hover:bg-red-100 dark:hover:bg-red-900/60'
+                                  : 'bg-slate-900 dark:bg-blue-600 text-white hover:bg-slate-800 dark:hover:bg-blue-500'
                               }`}
                             >
                               Avançar
